@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/* ——— Tema "Cuaderno enérgico" ———
+   Papel crema + tinta cálida + acentos saturados. Nada de grises SaaS. */
+
+@theme {
+  --color-paper: #fdf6ec;
+  --color-card: #fffdf7;
+  --color-ink: #33302e;
+  --color-ink-soft: #7a7168;
+  --color-line: #e8dcc8;
+
+  --color-mango: #ff8a3d;
+  --color-mango-soft: #ffe3cd;
+  --color-leaf: #6bbf59;
+  --color-leaf-soft: #e2f3dc;
+  --color-coral: #ff5d5d;
+  --color-coral-soft: #ffe1e1;
+  --color-berry: #4e7dd9;
+  --color-berry-soft: #e0e9fb;
+  --color-sun: #ffc940;
+  --color-sun-soft: #fff3d1;
+}
+
+@theme inline {
+  --font-display: var(--font-fredoka);
+  --font-hand: var(--font-kalam);
+  --font-body: var(--font-inter);
+}
+
+body {
+  background-color: var(--color-paper);
+  /* Cuadrícula de puntos sutil, como una libreta bullet journal. */
+  background-image: radial-gradient(var(--color-line) 1.1px, transparent 1.1px);
+  background-size: 22px 22px;
+  color: var(--color-ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* Bordes "dibujados a mano": radios asimétricos clásicos de sketch. */
+@utility wobble {
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+@utility wobble-sm {
+  border-radius: 125px 12px 115px 12px / 12px 115px 12px 125px;
+}
+
+@utility wobble-xs {
+  border-radius: 60px 8px 55px 8px / 8px 55px 8px 60px;
+}
+
+/* Tarjeta base del cuaderno. */
+@utility card-doodle {
+  background-color: var(--color-card);
+  border: 2px solid var(--color-ink);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 3px 4px 0 rgb(51 48 46 / 0.14);
+}
+
+/* Safe areas (notch / barra inferior). */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility mb-safe {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+
+::selection {
+  background: var(--color-sun-soft);
+}
+
+input,
+textarea {
+  font-size: 16px; /* evita el zoom automático de iOS al enfocar */
+}
