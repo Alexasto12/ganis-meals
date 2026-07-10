@@ -1,25 +1,27 @@
 import "server-only";
 import { MongoClient } from "mongodb";
 
-// Cliente perezoso: no se crea hasta el primer uso en runtime, para que
-// `next build` funcione sin MONGODB_URI (CI, previews). En desarrollo se
-// cachea en globalThis para sobrevivir al HMR.
-
 declare global {
-  var _gmMongoClient: MongoClient | undefined;
+  var _gmMongoClientPromise: Promise<MongoClient> | undefined;
 }
 
-export function getMongoClient(): MongoClient {
-  if (!globalThis._gmMongoClient) {
-    const uri = process.env.MONGODB_URI;
-    if (!uri) {
-      throw new Error("MONGODB_URI no está definida");
-    }
-    globalThis._gmMongoClient = new MongoClient(uri);
+function createClientPromise(): Promise<MongoClient> {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error("MONGODB_URI no está definida");
   }
-  return globalThis._gmMongoClient;
+  const client = new MongoClient(uri);
+  return client.connect();
 }
 
-export function db() {
-  return getMongoClient().db();
+export function getMongoClientPromise(): Promise<MongoClient> {
+  if (!globalThis._gmMongoClientPromise) {
+    globalThis._gmMongoClientPromise = createClientPromise();
+  }
+  return globalThis._gmMongoClientPromise;
+}
+
+export async function db() {
+  const client = await getMongoClientPromise();
+  return client.db();
 }
