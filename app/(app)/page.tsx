@@ -1,0 +1,117 @@
+"use client";
+
+import { motion } from "motion/react";
+import { useAppState } from "@/hooks/use-app-state";
+import { useAppUi } from "@/components/app-ui-context";
+import XpBar from "@/components/gamification/xp-bar";
+import StreakFlame from "@/components/gamification/streak-flame";
+import DailyQuests from "@/components/gamification/daily-quests";
+import MacroRings from "@/components/rings/macro-rings";
+import HandMark from "@/components/ui/hand-mark";
+import { EmptyTodayDoodle } from "@/components/illustrations/doodles";
+
+function Skeleton() {
+  return (
+    <div className="mt-6 space-y-4">
+      {[64, 120, 260, 180].map((h, i) => (
+        <div
+          key={i}
+          className="card-doodle animate-pulse bg-card/60"
+          style={{ height: h }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export default function HomePage() {
+  const { data, isLoading } = useAppState();
+  const { openLog } = useAppUi();
+
+  const rawDate = new Intl.DateTimeFormat("es-ES", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date());
+  const dateLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
+
+  if (isLoading || !data) {
+    return (
+      <div className="pt-6">
+        <p className="font-hand text-sm font-bold text-ink-soft">
+          {dateLabel}
+        </p>
+        <h1 className="font-display text-2xl font-semibold">Gains&Meals</h1>
+        <Skeleton />
+      </div>
+    );
+  }
+
+  const firstName = data.user.name.split(" ")[0];
+  const nothingToday =
+    data.todayMacros.meals === 0 && data.todayMacros.exercises === 0;
+
+  return (
+    <div className="space-y-4 pt-6">
+      <header>
+        <p className="font-hand text-sm font-bold text-ink-soft">
+          {dateLabel}
+        </p>
+        <h1 className="font-display text-2xl font-semibold text-ink">
+          ¡Hola, {firstName}! ✍️
+        </h1>
+      </header>
+
+      <section className="card-doodle p-4">
+        <XpBar
+          level={data.level}
+          into={data.levelProgress.into}
+          span={data.levelProgress.span}
+          pct={data.levelProgress.pct}
+        />
+      </section>
+
+      <StreakFlame days={data.streakDays} />
+
+      <section className="card-doodle p-4">
+        <h2 className="mb-2 font-display text-lg font-semibold">
+          <HandMark type="underline" color="#ff5d5d">
+            Anillos de hoy
+          </HandMark>
+        </h2>
+        <MacroRings macros={data.todayMacros} targets={data.targets} />
+        <p className="mt-3 text-center font-hand text-xs font-bold text-ink-soft">
+          {data.todayMacros.meals} comida{data.todayMacros.meals === 1 ? "" : "s"} ·{" "}
+          {data.todayMacros.exercises} entreno
+          {data.todayMacros.exercises === 1 ? "" : "s"} hoy
+        </p>
+      </section>
+
+      <DailyQuests quests={data.quests} />
+
+      {nothingToday && (
+        <motion.section
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.2 }}
+          className="card-doodle flex flex-col items-center p-6 text-center"
+        >
+          <EmptyTodayDoodle className="h-36 w-full" />
+          <p className="mt-2 font-hand text-base font-bold text-ink">
+            Aún no has registrado nada hoy
+          </p>
+          <p className="mt-1 text-sm text-ink-soft">
+            La página de hoy está en blanco. ¡Estrénala!
+          </p>
+          <motion.button
+            whileTap={{ scale: 0.94 }}
+            onClick={openLog}
+            className="wobble-sm mt-4 border-2 border-ink bg-leaf px-6 py-2.5 font-display font-semibold text-white shadow-[3px_4px_0_rgb(51_48_46/0.25)]"
+          >
+            Registrar algo
+          </motion.button>
+        </motion.section>
+      )}
+    </div>
+  );
+}
