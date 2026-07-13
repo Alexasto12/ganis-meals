@@ -102,6 +102,81 @@ export async function getOrCreateSettings(userId: string): Promise<UserSettingsD
   return doc;
 }
 
+export async function getOrCreateDailyQuests(
+  userId: string,
+  day: string,
+): Promise<DailyQuestsDoc> {
+  const existing = await dailyQuests().findOne({ userId, date: day });
+  if (existing) return existing;
+  const doc: DailyQuestsDoc = {
+    userId,
+    date: day,
+    quests: questsForDay(userId, day).map((q) => ({
+      id: q.id,
+      description: q.description,
+      completed: false,
+    })),
+  };
+  await dailyQuests().insertOne(doc);
+  return doc;
+}
+
+export interface DayActivity extends DayMacros {
+  firstMealHour: number | null;
+}
+
+/** Totales de macros y actividad de un día local del usuario. */
+export async function computeDayActivity(
+  userId: string,
+  day: string,
+  timezone: string,
+): Promise<DayActivity> {
+  const { start, end } = dayRangeUtc(day, timezone);
+  const range = { $gte: start, $lt: end };
+
+  const [meals, exerciseCount] = await Promise.all([
+    mealLogs().find({ userId, createdAt: range }).toArray(),
+    exerciseLogs().countDocuments({ userId, createdAt: range }),
+  ]);
+
+  const totals = meals.reduce(
+    (acc, m) => ({
+      kcal: acc.kcal + (m.kcal || 0),
+      protein_g: acc.protein_g + (m.protein_g || 0),
+      carbs_g: acc.carbs_g + (m.carbs_g || 0),
+      fat_g: acc.fat_g + (m.fat_g || 0),
+    }),
+    { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
+  );
+
+  const firstMealHour = meals.length
+    ? Math.min(...meals.map((m) => hourIn(m.createdAt, timezone)))
+    : null;
+
+  return {
+    ...totals,
+    kcal: Math.round(totals.kcal),
+    protein_g: Math.round(totals.protein_g),
+    carbs_g: Math.round(totals.carbs_g),
+    fat_g: Math.round(totals.fat_g),
+    meals: meals.length,
+    exercises: exerciseCount,
+    firstMealHour,
+  };
+}
+
+/** ¿Está el día dentro de ±10% de los cuatro objetivos? */
+export function isWithinMacros(totals: DayMacros, targets: DailyTargets): boolean {
+  const within = (value: number, target: number) =>
+    target > 0 && Math.abs(value - target) <= target * 0.1;
+  return (
+    within(totals.kcal, targets.kcal) &&
+    within(totals.protein_g, targets.protein_g) &&
+    within(totals.carbs_g, targets.carbs_g) &&
+    within(totals.fat_g, targets.fat_g)
+  );
+}
+
 export async function getOrCreateUserState(userId: string): Promise<UserStateDoc> {
   const existing = await userState().findOne({ userId });
   if (existing) return existing;
@@ -169,4 +244,15 @@ export async function getPublicUsers(
     .filter((id): id is ObjectId => id !== null);
   if (objectIds.length === 0) return map;
 
-  const docs = await authUse
+  const docs = await authUsers()
+    .find({ _id: { $in: objectIds } })
+    .toArray();
+  for (const doc of docs) {
+    map.set(String(doc._id), {
+      id: String(doc._id),
+      name: (doc.name as string) ?? "Atleta",
+      image: (doc.image as string) ?? null,
+    });
+  }
+  return map;
+}

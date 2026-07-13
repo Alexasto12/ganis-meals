@@ -219,4 +219,12 @@ export default function ProfileClient({
 
       <motion.button
         whileTap={{ scale: 0.96 }}
-        onClick={() => signOut({ callbac
+        onClick={() => signOut({ callbackUrl: "/login" })}
+        className="wobble-sm mx-auto flex items-center justify-center gap-2 border-2 border-ink bg-card px-6 py-2.5 font-display text-sm font-semibold text-ink-soft"
+      >
+        <LogOut size={16} />
+        Cerrar sesión
+      </motion.button>
+    </div>
+  );
+}

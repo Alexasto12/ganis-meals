@@ -58,4 +58,22 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: "Datos no válidos" }, { status: 400 });
   }
 
-  await getOrCreateSettings(ses
+  await getOrCreateSettings(session.user.id);
+  await userSettings().updateOne(
+    { userId: session.user.id },
+    {
+      $set: {
+        dailyTargets: {
+          kcal: Math.round(data.dailyTargets.kcal),
+          protein_g: Math.round(data.dailyTargets.protein_g),
+          carbs_g: Math.round(data.dailyTargets.carbs_g),
+          fat_g: Math.round(data.dailyTargets.fat_g),
+        },
+        timezone: data.timezone,
+        profile: data.profile,
+      },
+    },
+  );
+
+  return NextResponse.json({ ok: true });
+}
