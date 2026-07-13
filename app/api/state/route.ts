@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
+  WATER_GOAL_CUPS,
   computeDayActivity,
   getOrCreateDailyQuests,
   getOrCreateSettings,
   getOrCreateUserState,
+  mealLogs,
+  waterDays,
 } from "@/lib/store";
 import { addDays, dayKey } from "@/lib/dates";
 import { levelForXp, levelProgress } from "@/lib/xp";
@@ -24,9 +27,11 @@ export async function GET() {
   const tz = settings.timezone;
   const today = dayKey(new Date(), tz);
 
-  const [activity, questsDoc] = await Promise.all([
+  const [activity, questsDoc, waterDoc, lastMeal] = await Promise.all([
     computeDayActivity(userId, today, tz),
     getOrCreateDailyQuests(userId, today),
+    waterDays().findOne({ userId, day: today }),
+    mealLogs().find({ userId }).sort({ createdAt: -1 }).limit(1).next(),
   ]);
 
   // La racha "efectiva" se rompe si el último registro es anterior a ayer.
@@ -56,6 +61,9 @@ export async function GET() {
     quests: questsDoc.quests,
     unlockedAchievements: state.unlockedAchievements,
     startedAt: state.createdAt.toISOString(),
+    waterCups: waterDoc?.cups ?? 0,
+    waterGoal: WATER_GOAL_CUPS,
+    lastMealAt: lastMeal?.createdAt.toISOString() ?? null,
   };
 
   return NextResponse.json(response);

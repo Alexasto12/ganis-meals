@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { motion } from "motion/react";
 import { Flame, Star, Trophy } from "lucide-react";
 import { useAppState } from "@/hooks/use-app-state";
@@ -10,6 +11,8 @@ import XpBar from "@/components/gamification/xp-bar";
 import StreakFlame from "@/components/gamification/streak-flame";
 import DailyQuests from "@/components/gamification/daily-quests";
 import MacroRings from "@/components/rings/macro-rings";
+import WaterCard from "@/components/trackers/water-card";
+import FastingCard from "@/components/trackers/fasting-card";
 import HandMark from "@/components/ui/hand-mark";
 import { EmptyTodayDoodle } from "@/components/illustrations/doodles";
 
@@ -17,11 +20,7 @@ function Skeleton() {
   return (
     <div className="mt-6 space-y-4">
       {[88, 64, 64, 260, 180].map((h, i) => (
-        <div
-          key={i}
-          className="card-doodle animate-pulse bg-card/60"
-          style={{ height: h }}
-        />
+        <div key={i} className="card-doodle skeleton" style={{ height: h }} />
       ))}
     </div>
   );
@@ -32,14 +31,16 @@ function StatChip({
   color,
   value,
   label,
+  href,
 }: {
   icon: typeof Flame;
   color: string;
   value: string | number;
   label: string;
+  href?: string;
 }) {
-  return (
-    <div className="card-doodle flex flex-1 flex-col items-center gap-0.5 px-2 py-3">
+  const body = (
+    <>
       <Icon size={18} color={color} />
       <span className="font-display text-lg font-semibold leading-none text-ink">
         {value}
@@ -47,7 +48,15 @@ function StatChip({
       <span className="text-center text-[10px] font-semibold text-ink-soft">
         {label}
       </span>
-    </div>
+    </>
+  );
+  const className = "card-doodle flex flex-1 flex-col items-center gap-0.5 px-2 py-3";
+  return href ? (
+    <Link href={href} className={className}>
+      {body}
+    </Link>
+  ) : (
+    <div className={className}>{body}</div>
   );
 }
 
@@ -119,6 +128,7 @@ export default function HomePage() {
           color="#6bbf59"
           value={`${data.unlockedAchievements.length}/${ACHIEVEMENTS.length}`}
           label="Logros"
+          href="/achievements"
         />
       </div>
 
@@ -137,6 +147,17 @@ export default function HomePage() {
           {data.todayMacros.exercises === 1 ? "" : "s"} hoy
         </p>
       </section>
+
+      {/* ponytail: la key remonta la tarjeta cuando cambia el valor del
+          servidor; sincronía sin useEffect. Si molesta el replay de la
+          animación, pasar a sync con useEffect. */}
+      <WaterCard
+        key={`water-${data.waterCups}`}
+        cups={data.waterCups}
+        goal={data.waterGoal}
+      />
+
+      {data.lastMealAt && <FastingCard lastMealAt={data.lastMealAt} />}
 
       <DailyQuests quests={data.quests} />
 

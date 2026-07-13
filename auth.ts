@@ -4,10 +4,9 @@ import { MongoDBAdapter } from "@auth/mongodb-adapter";
 import { getMongoClientPromise } from "@/lib/mongodb";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  // El adapter recibe la promesa de conexión ya cacheada (no un cliente
-  // sin conectar ni una referencia a función), tal como espera
-  // @auth/mongodb-adapter.
-  adapter: MongoDBAdapter(getMongoClientPromise()),
+  // Referencia a función (soportada por el adapter): la conexión no se crea
+  // hasta la primera operación, así `next build` no exige MONGODB_URI.
+  adapter: MongoDBAdapter(getMongoClientPromise),
   providers: [
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,

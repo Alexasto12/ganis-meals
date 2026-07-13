@@ -70,6 +70,23 @@ export interface DailyQuestsDoc extends Document {
   quests: { id: string; description: string; completed: boolean }[];
 }
 
+/** Vasos de agua de un día local (estilo Yazio): un documento por usuario y día. */
+export interface WaterDayDoc extends Document {
+  userId: string;
+  day: string; // YYYY-MM-DD local
+  cups: number;
+}
+
+/** Peso corporal: una entrada por usuario y día (la última pisa a la anterior). */
+export interface WeightLogDoc extends Document {
+  userId: string;
+  day: string; // YYYY-MM-DD local
+  weightKg: number;
+  createdAt: Date;
+}
+
+export const WATER_GOAL_CUPS = 8;
+
 export const DEFAULT_TARGETS: DailyTargets = {
   kcal: 2200,
   protein_g: 140,
@@ -87,6 +104,9 @@ export const userState = (): Collection<UserStateDoc> => db().collection("user_s
 export const dailyQuests = (): Collection<DailyQuestsDoc> =>
   db().collection("daily_quests");
 export const friends = (): Collection<FriendDoc> => db().collection("friends");
+export const waterDays = (): Collection<WaterDayDoc> => db().collection("water_days");
+export const weightLogs = (): Collection<WeightLogDoc> =>
+  db().collection("weight_logs");
 // Colección de Auth.js (adapter de MongoDB): solo lectura de campos públicos.
 export const authUsers = (): Collection<Document> => db().collection("users");
 

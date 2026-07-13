@@ -7,6 +7,7 @@ export const XP = {
   MACRO_DAY: 15, // día completo dentro de ±10% de los macros objetivo
   EXERCISE_LONG: 20, // sesión de ejercicio de más de 20 minutos
   QUEST: 5, // por reto diario completado
+  WATER_GOAL: 5, // por llegar al objetivo de vasos de agua del día
   ACHIEVEMENT: 25, // por logro desbloqueado
   STREAK_BONUS_CAP: 10, // tope del bonus diario de racha
 } as const;

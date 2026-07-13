@@ -17,6 +17,11 @@ de nivel.
 - 🔥 **Racha de días** con llama que cambia de color en los umbrales 3/7/14/30.
 - 🏅 **12 logros desbloqueables** con reveal animado.
 - ✅ **Retos diarios** (3 por día, deterministas por usuario y fecha).
+- 👥 **Liga semanal de amigos**: comparte tu código, agrega amigos y compite
+  por XP en un podio que se reinicia cada lunes.
+- 💧 **Tracker de agua** (8 vasos al día, +5 XP al completarlo).
+- 🌙 **Temporizador de ayuno** calculado desde tu última comida (meta 16:8).
+- ⚖️ **Registro de peso** con gráfica de tendencia dibujada a mano.
 - 🎉 **Level up** a pantalla completa con confeti.
 - 📱 **PWA**: instalable en la pantalla de inicio, navegación en bottom nav con
   safe-areas, pensada para uso a una mano.
@@ -139,6 +144,7 @@ tamaño móvil).
 | Sesión de ejercicio > 20 min | +20 extra |
 | Primer registro del día (bonus de racha) | +1 por día de racha (máx. +10) |
 | Reto diario completado | +5 |
+| Objetivo de agua del día (8 vasos) | +5 (una vez/día) |
 | Logro desbloqueado | +25 |
 
 Curva de nivel (recalibrable en `lib/xp.ts`):
@@ -158,8 +164,11 @@ la reinicia.
 | `exercise_logs` | `userId, createdAt, rawText, type, durationMin, sets, notes, tags` |
 | `user_settings` | `userId, dailyTargets{kcal, protein_g, carbs_g, fat_g}, timezone` |
 | `xp_events` | `userId, createdAt, day, type, xpAmount, reason` |
-| `user_state` | `userId, xpTotal, currentLevel, currentStreakDays, lastLogDate, unlockedAchievements[]` |
+| `user_state` | `userId, xpTotal, currentLevel, currentStreakDays, lastLogDate, unlockedAchievements[], friendCode` |
 | `daily_quests` | `userId, date, quests[{id, description, completed}]` |
+| `friends` | `userId, friendId, createdAt` (dos documentos por amistad, uno por sentido) |
+| `water_days` | `userId, day, cups` (vasos de agua por día local) |
+| `weight_logs` | `userId, day, weightKg, createdAt` (una entrada por día) |
 
 El catálogo de logros vive en código (`lib/achievements.ts`), no en Mongo.
 Toda query filtra por el `userId` de la sesión server-side.

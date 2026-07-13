@@ -25,7 +25,7 @@ export default function AchievementsPage() {
       </header>
 
       {isLoading ? (
-        <div className="card-doodle h-80 animate-pulse bg-card/60" />
+        <div className="card-doodle skeleton h-80" />
       ) : (
         <div className="card-doodle grid grid-cols-3 gap-x-2 gap-y-6 p-4">
           {ACHIEVEMENTS.map((achievement, i) => (

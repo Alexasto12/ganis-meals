@@ -4,15 +4,16 @@ import { useState } from "react";
 import Image from "next/image";
 import useSWR, { useSWRConfig } from "swr";
 import { motion } from "motion/react";
+import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { Flag, LogOut, Medal, Save, Star } from "lucide-react";
+import { ChevronRight, Flag, LogOut, Medal, Save, Star, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { useAppState } from "@/hooks/use-app-state";
 import type { DailyTargets, TimelineItem } from "@/lib/types";
 import HandMark from "@/components/ui/hand-mark";
 import LevelBadge from "@/components/gamification/level-badge";
 import MacroCalculator from "@/components/macros/macro-calculator";
-import FriendsCard from "@/components/social/friends-card";
+import WeightCard from "@/components/trackers/weight-card";
 
 function shortDate(key: string): string {
   const [y, m, d] = key.split("-").map(Number);
@@ -34,7 +35,7 @@ function Timeline() {
   const items = data?.items ?? [];
 
   if (isLoading) {
-    return <div className="card-doodle h-40 animate-pulse bg-card/60" />;
+    return <div className="card-doodle skeleton h-40" />;
   }
 
   return (
@@ -100,7 +101,7 @@ function TargetsForm() {
   const [saving, setSaving] = useState(false);
 
   if (!data) {
-    return <div className="card-doodle h-48 animate-pulse bg-card/60" />;
+    return <div className="card-doodle skeleton h-48" />;
   }
   const form: DailyTargets = { ...data.targets, ...edits };
 
@@ -212,8 +213,22 @@ export default function ProfileClient({
         {data && <LevelBadge level={data.level} size={52} />}
       </section>
 
+      {/* Logros salió del bottom nav (lo ocupa Amigos): acceso directo aquí. */}
+      <Link
+        href="/achievements"
+        className="card-doodle flex items-center gap-3 p-3.5"
+      >
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-ink bg-leaf-soft">
+          <Trophy size={17} color="#6bbf59" />
+        </span>
+        <span className="flex-1 font-display text-sm font-semibold text-ink">
+          Tus logros
+        </span>
+        <ChevronRight size={18} className="text-ink-soft" />
+      </Link>
+
+      <WeightCard />
       <Timeline />
-      <FriendsCard />
       <MacroCalculator />
       <TargetsForm />
 

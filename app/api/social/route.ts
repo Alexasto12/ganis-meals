@@ -4,11 +4,40 @@ import { auth } from "@/auth";
 import {
   ensureFriendCode,
   friends,
+  getOrCreateSettings,
+  getOrCreateUserState,
   getPublicUsers,
   userState,
+  xpEvents,
+  type PublicUserInfo,
+  type UserStateDoc,
 } from "@/lib/store";
+import { addDays, dayKey } from "@/lib/dates";
 import { levelForXp } from "@/lib/xp";
 import type { FriendView, SocialResponse } from "@/lib/types";
+
+/** Lunes de la semana del día dado (clave YYYY-MM-DD). */
+function mondayOf(day: string): string {
+  const dow = new Date(`${day}T12:00:00Z`).getUTCDay(); // 0 = domingo
+  return addDays(day, -((dow + 6) % 7));
+}
+
+function toFriendView(
+  id: string,
+  info: PublicUserInfo | undefined,
+  state: Pick<UserStateDoc, "xpTotal" | "currentStreakDays">,
+  weeklyXp: number,
+): FriendView {
+  return {
+    id,
+    name: info?.name ?? "Atleta",
+    image: info?.image ?? null,
+    level: levelForXp(state.xpTotal),
+    streakDays: state.currentStreakDays,
+    xpTotal: state.xpTotal,
+    weeklyXp,
+  };
+}
 
 export async function GET() {
   const session = await auth();
@@ -17,38 +46,57 @@ export async function GET() {
   }
   const userId = session.user.id;
 
-  const [code, friendDocs] = await Promise.all([
+  const [code, friendDocs, settings, myState] = await Promise.all([
     ensureFriendCode(userId),
     friends().find({ userId }).toArray(),
+    getOrCreateSettings(userId),
+    getOrCreateUserState(userId),
   ]);
   const friendIds = friendDocs.map((f) => f.friendId);
+  const allIds = [userId, ...friendIds];
+  const weekStart = mondayOf(dayKey(new Date(), settings.timezone));
 
-  const [states, publicUsers] = await Promise.all([
+  const [states, publicUsers, weeklyAgg] = await Promise.all([
     userState()
       .find({ userId: { $in: friendIds } })
       .toArray(),
-    getPublicUsers(friendIds),
+    getPublicUsers(allIds),
+    xpEvents()
+      .aggregate<{ _id: string; xp: number }>([
+        { $match: { userId: { $in: allIds }, day: { $gte: weekStart } } },
+        { $group: { _id: "$userId", xp: { $sum: "$xpAmount" } } },
+      ])
+      .toArray(),
   ]);
   const statesByUser = new Map(states.map((s) => [s.userId, s]));
+  const weeklyByUser = new Map(weeklyAgg.map((w) => [w._id, w.xp]));
 
-  const friendViews: FriendView[] = friendIds
+  const friendViews = friendIds
     .map((friendId): FriendView | null => {
-      const info = publicUsers.get(friendId);
       const state = statesByUser.get(friendId);
-      if (!info || !state) return null;
-      return {
-        id: friendId,
-        name: info.name,
-        image: info.image,
-        level: levelForXp(state.xpTotal),
-        streakDays: state.currentStreakDays,
-        xpTotal: state.xpTotal,
-      };
+      if (!publicUsers.get(friendId) || !state) return null;
+      return toFriendView(
+        friendId,
+        publicUsers.get(friendId),
+        state,
+        weeklyByUser.get(friendId) ?? 0,
+      );
     })
     .filter((f): f is FriendView => f !== null)
-    .sort((a, b) => b.xpTotal - a.xpTotal);
+    .sort((a, b) => b.weeklyXp - a.weeklyXp);
 
-  const response: SocialResponse = { code, friends: friendViews };
+  const me = toFriendView(
+    userId,
+    publicUsers.get(userId) ?? {
+      id: userId,
+      name: session.user.name ?? "Atleta",
+      image: session.user.image ?? null,
+    },
+    myState,
+    weeklyByUser.get(userId) ?? 0,
+  );
+
+  const response: SocialResponse = { code, me, friends: friendViews };
   return NextResponse.json(response);
 }
 
@@ -88,7 +136,6 @@ export async function POST(req: Request) {
 
   const already = await friends().findOne({ userId, friendId });
   const publicUsers = await getPublicUsers([friendId]);
-  const info = publicUsers.get(friendId);
 
   if (!already) {
     const now = new Date();
@@ -98,14 +145,6 @@ export async function POST(req: Request) {
     ]);
   }
 
-  const friendView: FriendView = {
-    id: friendId,
-    name: info?.name ?? "Atleta",
-    image: info?.image ?? null,
-    level: levelForXp(target.xpTotal),
-    streakDays: target.currentStreakDays,
-    xpTotal: target.xpTotal,
-  };
-
+  const friendView = toFriendView(friendId, publicUsers.get(friendId), target, 0);
   return NextResponse.json({ ok: true, friend: friendView });
 }

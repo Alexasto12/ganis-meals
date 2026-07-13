@@ -9,6 +9,32 @@ y el proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- Pestaña **Amigos** en el bottom nav con página social dedicada: liga
+  semanal de XP (lunes a domingo) con podio ilustrado y ranking que te
+  incluye a ti, además del código de amigo para invitar (copiar/WhatsApp).
+- **Tracker de agua** en Inicio (estilo Yazio): 8 vasos dibujados que se
+  llenan al tocarlos, con +5 XP al completar el objetivo del día
+  (colección `water_days`, evento `water_goal` una vez al día).
+- **Temporizador de ayuno** en Inicio: horas desde la última comida
+  registrada con barra de progreso hacia las 16 h (protocolo 16:8). Sin
+  configuración: se calcula solo.
+- **Registro de peso** en Perfil (estilo Yazio): una entrada por día con
+  gráfica de línea a mano alzada de los últimos 14 registros y flecha de
+  tendencia (colección `weight_logs`, endpoint `/api/weight`).
+- **Gráfica semanal** en Historial: barras de kcal de los últimos 7 días
+  con línea de objetivo y marca de los días con entreno (`/api/week`).
+- Feedback multi-fase mientras la IA procesa un registro: mensajes
+  animados («Leyendo tu registro…», «Calculando macros y XP…») y barra de
+  progreso en el bottom sheet, en lugar de un botón congelado.
+
+### Changed
+
+- Skeletons con brillo deslizante (shimmer) en todas las pantallas, en vez
+  del pulse plano.
+- **Logros** sale del bottom nav (su sitio lo ocupa Amigos): ahora se abre
+  desde la tarjeta de estadísticas de Inicio o desde Perfil.
+- La tarjeta de amigos de Perfil se sustituye por la página social.
+
 - Calculadora de macros en Perfil: a partir de sexo, edad, altura, peso,
   actividad y objetivo (perder grasa, mantenimiento, volumen o fuerza),
   calcula kcal/proteína/carbos/grasa (Mifflin-St Jeor + TDEE) y los aplica

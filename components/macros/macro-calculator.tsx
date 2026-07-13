@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { motion } from "motion/react";
 import { Calculator } from "lucide-react";
@@ -20,16 +20,15 @@ export default function MacroCalculator() {
   const [saving, setSaving] = useState(false);
 
   // Precarga el perfil guardado la primera vez que llega (sin pisar ediciones
-  // en curso del usuario en renders posteriores).
-  useEffect(() => {
-    if (data?.profile && !loadedFromServer) {
-      setProfile({ ...DEFAULT_PROFILE, ...data.profile });
-      setLoadedFromServer(true);
-    }
-  }, [data, loadedFromServer]);
+  // en curso del usuario en renders posteriores). Ajuste de estado durante el
+  // render — el patrón recomendado por React en vez de un useEffect.
+  if (data?.profile && !loadedFromServer) {
+    setProfile({ ...DEFAULT_PROFILE, ...data.profile });
+    setLoadedFromServer(true);
+  }
 
   if (isLoading) {
-    return <div className="card-doodle h-72 animate-pulse bg-card/60" />;
+    return <div className="card-doodle skeleton h-72" />;
   }
 
   const preview = calculateTargets(profile);

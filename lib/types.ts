@@ -68,6 +68,11 @@ export interface StateResponse {
   quests: QuestView[];
   unlockedAchievements: string[];
   startedAt: string;
+  /** Vasos de agua registrados hoy (estilo Yazio). */
+  waterCups: number;
+  waterGoal: number;
+  /** Última comida registrada, para el temporizador de ayuno. */
+  lastMealAt: string | null;
 }
 
 export interface LogResponse {
@@ -112,9 +117,30 @@ export interface FriendView {
   level: number;
   streakDays: number;
   xpTotal: number;
+  /** XP ganada esta semana (lunes a hoy), para el ranking semanal. */
+  weeklyXp: number;
 }
 
 export interface SocialResponse {
   code: string;
+  /** El propio usuario, con las mismas métricas, para incluirlo en el ranking. */
+  me: FriendView;
   friends: FriendView[];
+}
+
+// Registro de peso corporal (estilo Yazio): una entrada por día.
+export interface WeightEntry {
+  day: string; // YYYY-MM-DD
+  weightKg: number;
+}
+
+export interface WeekDayStat {
+  day: string; // YYYY-MM-DD
+  kcal: number;
+  exercises: number;
+}
+
+export interface WeekResponse {
+  days: WeekDayStat[]; // 7 días, del más antiguo a hoy
+  targetKcal: number;
 }

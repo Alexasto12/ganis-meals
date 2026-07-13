@@ -7,6 +7,7 @@ import { Check, Dumbbell, Trash2, Utensils, X } from "lucide-react";
 import { toast } from "sonner";
 import type { LogEntryView } from "@/lib/types";
 import HandMark from "@/components/ui/hand-mark";
+import WeekChart from "@/components/charts/week-chart";
 import { EmptyTodayDoodle } from "@/components/illustrations/doodles";
 
 const LOGS_KEY = "/api/logs?limit=60";
@@ -206,8 +207,9 @@ export default function HistoryPage() {
         current ? { ...current, items: current.items.filter((i) => i.id !== id) } : current,
       { revalidate: false },
     );
-    // Las macros/racha de hoy pueden haber cambiado.
+    // Las macros/racha de hoy y la gráfica semanal pueden haber cambiado.
     mutate("/api/state");
+    mutate("/api/week");
   }
 
   const filtered = (data?.items ?? []).filter(
@@ -229,12 +231,14 @@ export default function HistoryPage() {
         </HandMark>
       </h1>
 
+      <WeekChart />
+
       <TabBar value={tab} onChange={setTab} />
 
       {isLoading && (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="card-doodle h-20 animate-pulse bg-card/60" />
+            <div key={i} className="card-doodle skeleton h-20" />
           ))}
         </div>
       )}

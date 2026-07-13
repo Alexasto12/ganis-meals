@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { Home, NotebookText, Plus, Trophy, UserRound } from "lucide-react";
+import { Home, NotebookText, Plus, UserRound, Users } from "lucide-react";
 import { useAppUi } from "@/components/app-ui-context";
 
 const LEFT = [
   { href: "/", label: "Inicio", icon: Home },
   { href: "/history", label: "Historial", icon: NotebookText },
 ];
+// El social es primera ciudadanía: pestaña propia. Logros vive en Inicio/Perfil.
 const RIGHT = [
-  { href: "/achievements", label: "Logros", icon: Trophy },
+  { href: "/social", label: "Amigos", icon: Users },
   { href: "/profile", label: "Perfil", icon: UserRound },
 ];
 
