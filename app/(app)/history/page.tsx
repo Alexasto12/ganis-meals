@@ -145,4 +145,130 @@ function LogCard({
 
         <AnimatePresence>
           {confirming && (
-            <mot
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="mt-2 flex items-center gap-2 overflow-hidden"
+            >
+              <span className="text-xs font-semibold text-ink-soft">
+                ¿Eliminar este registro?
+              </span>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                aria-label="Confirmar eliminar"
+                className="wobble-xs grid h-7 w-7 place-items-center border-2 border-ink bg-coral text-white disabled:opacity-50"
+              >
+                <Check size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirming(false)}
+                disabled={deleting}
+                aria-label="Cancelar"
+                className="wobble-xs grid h-7 w-7 place-items-center border-2 border-ink bg-card text-ink disabled:opacity-50"
+              >
+                <X size={14} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <span className="font-hand text-xs font-bold text-ink-soft">{entry.time}</span>
+        {!confirming && (
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            aria-label="Eliminar registro"
+            className="grid h-6 w-6 place-items-center text-ink-soft/60 transition-colors hover:text-coral"
+          >
+            <Trash2 size={15} />
+          </button>
+        )}
+      </div>
+    </motion.li>
+  );
+}
+
+export default function HistoryPage() {
+  const { data, isLoading } = useSWR<{ items: LogEntryView[] }>(LOGS_KEY);
+  const { mutate } = useSWRConfig();
+  const [tab, setTab] = useState<TabId>("all");
+
+  function handleDeleted(id: string) {
+    mutate(
+      LOGS_KEY,
+      (current: { items: LogEntryView[] } | undefined) =>
+        current ? { ...current, items: current.items.filter((i) => i.id !== id) } : current,
+      { revalidate: false },
+    );
+    // Las macros/racha de hoy pueden haber cambiado.
+    mutate("/api/state");
+  }
+
+  const filtered = (data?.items ?? []).filter(
+    (item) => tab === "all" || item.kind === tab,
+  );
+
+  const groups = new Map<string, LogEntryView[]>();
+  for (const item of filtered) {
+    const list = groups.get(item.day) ?? [];
+    list.push(item);
+    groups.set(item.day, list);
+  }
+
+  return (
+    <div className="space-y-5 pt-6">
+      <h1 className="font-display text-2xl font-semibold text-ink">
+        <HandMark type="underline" color="#4e7dd9">
+          Historial
+        </HandMark>
+      </h1>
+
+      <TabBar value={tab} onChange={setTab} />
+
+      {isLoading && (
+        <div className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="card-doodle h-20 animate-pulse bg-card/60" />
+          ))}
+        </div>
+      )}
+
+      {!isLoading && filtered.length === 0 && (
+        <div className="card-doodle flex flex-col items-center p-8 text-center">
+          <EmptyTodayDoodle className="h-36 w-full" />
+          <p className="mt-2 font-hand text-base font-bold text-ink">
+            Tu cuaderno está en blanco
+          </p>
+          <p className="mt-1 text-sm text-ink-soft">
+            {tab === "all"
+              ? "Cuando registres comidas y entrenos aparecerán aquí, día a día."
+              : tab === "meal"
+                ? "Aún no hay comidas registradas."
+                : "Aún no hay entrenos registrados."}
+          </p>
+        </div>
+      )}
+
+      {[...groups.entries()].map(([day, items]) => (
+        <section key={day}>
+          <h2 className="mb-2 font-hand text-sm font-bold text-ink-soft">
+            {dayLabel(day)}
+          </h2>
+          <ul className="space-y-3">
+            <AnimatePresence initial={false}>
+              {items.map((entry, i) => (
+                <LogCard key={entry.id} entry={entry} index={i} onDeleted={handleDeleted} />
+              ))}
+            </AnimatePresence>
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

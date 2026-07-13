@@ -117,4 +117,52 @@ export default function HomePage() {
         <StatChip
           icon={Trophy}
           color="#6bbf59"
-          value={`${data.unlockedAchievements.
+          value={`${data.unlockedAchievements.length}/${ACHIEVEMENTS.length}`}
+          label="Logros"
+        />
+      </div>
+
+      <StreakFlame days={data.streakDays} />
+
+      <section className="card-doodle p-4">
+        <h2 className="mb-2 font-display text-lg font-semibold">
+          <HandMark type="underline" color="#ff5d5d">
+            Anillos de hoy
+          </HandMark>
+        </h2>
+        <MacroRings macros={data.todayMacros} targets={data.targets} />
+        <p className="mt-3 text-center font-hand text-xs font-bold text-ink-soft">
+          {data.todayMacros.meals} comida{data.todayMacros.meals === 1 ? "" : "s"} ·{" "}
+          {data.todayMacros.exercises} entreno
+          {data.todayMacros.exercises === 1 ? "" : "s"} hoy
+        </p>
+      </section>
+
+      <DailyQuests quests={data.quests} />
+
+      {nothingToday && (
+        <motion.section
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.2 }}
+          className="card-doodle flex flex-col items-center p-6 text-center"
+        >
+          <EmptyTodayDoodle className="h-36 w-full" />
+          <p className="mt-2 font-hand text-base font-bold text-ink">
+            Aún no has registrado nada hoy
+          </p>
+          <p className="mt-1 text-sm text-ink-soft">
+            La página de hoy está en blanco. ¡Estrénala!
+          </p>
+          <motion.button
+            whileTap={{ scale: 0.94 }}
+            onClick={openLog}
+            className="wobble-sm mt-4 border-2 border-ink bg-leaf px-6 py-2.5 font-display font-semibold text-white shadow-[3px_4px_0_rgb(51_48_46/0.25)]"
+          >
+            Registrar algo
+          </motion.button>
+        </motion.section>
+      )}
+    </div>
+  );
+}
