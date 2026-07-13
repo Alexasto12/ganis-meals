@@ -87,3 +87,34 @@ export interface TimelineItem {
   kind: "start" | "level_up" | "achievement";
   label: string;
 }
+
+// Perfil físico usado por la calculadora de macros (fórmula Mifflin-St Jeor).
+export interface UserProfile {
+  sex: "male" | "female";
+  age: number;
+  heightCm: number;
+  weightKg: number;
+  activityLevel: "sedentary" | "light" | "moderate" | "active" | "very_active";
+  goal: "lose" | "maintain" | "gain" | "strength";
+}
+
+export interface SettingsResponse {
+  dailyTargets: DailyTargets;
+  timezone: string;
+  profile?: UserProfile;
+}
+
+// Componente social: amigos agregados mediante código compartible.
+export interface FriendView {
+  id: string;
+  name: string;
+  image: string | null;
+  level: number;
+  streakDays: number;
+  xpTotal: number;
+}
+
+export interface SocialResponse {
+  code: string;
+  friends: FriendView[];
+}

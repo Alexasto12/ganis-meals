@@ -11,6 +11,8 @@ import { useAppState } from "@/hooks/use-app-state";
 import type { DailyTargets, TimelineItem } from "@/lib/types";
 import HandMark from "@/components/ui/hand-mark";
 import LevelBadge from "@/components/gamification/level-badge";
+import MacroCalculator from "@/components/macros/macro-calculator";
+import FriendsCard from "@/components/social/friends-card";
 
 function shortDate(key: string): string {
   const [y, m, d] = key.split("-").map(Number);
@@ -28,8 +30,13 @@ const TIMELINE_STYLE = {
 } as const;
 
 function Timeline() {
-  const { data } = useSWR<{ items: TimelineItem[] }>("/api/timeline");
+  const { data, isLoading } = useSWR<{ items: TimelineItem[] }>("/api/timeline");
   const items = data?.items ?? [];
+
+  if (isLoading) {
+    return <div className="card-doodle h-40 animate-pulse bg-card/60" />;
+  }
+
   return (
     <section className="card-doodle p-4">
       <h2 className="mb-3 font-display text-lg font-semibold">
@@ -206,16 +213,10 @@ export default function ProfileClient({
       </section>
 
       <Timeline />
+      <FriendsCard />
+      <MacroCalculator />
       <TargetsForm />
 
       <motion.button
         whileTap={{ scale: 0.96 }}
-        onClick={() => signOut({ callbackUrl: "/login" })}
-        className="wobble-sm mx-auto flex items-center justify-center gap-2 border-2 border-ink bg-card px-6 py-2.5 font-display text-sm font-semibold text-ink-soft"
-      >
-        <LogOut size={16} />
-        Cerrar sesión
-      </motion.button>
-    </div>
-  );
-}
+        onClick={() => signOut({ callbac

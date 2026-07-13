@@ -1,8 +1,8 @@
 import "server-only";
-import type { Collection, Document } from "mongodb";
+import { ObjectId, type Collection, type Document } from "mongodb";
 import { db } from "@/lib/mongodb";
 import { DEFAULT_TIMEZONE, dayRangeUtc, hourIn } from "@/lib/dates";
-import type { DailyTargets, DayMacros } from "@/lib/types";
+import type { DailyTargets, DayMacros, UserProfile } from "@/lib/types";
 import { questsForDay } from "@/lib/quests";
 
 // Acceso a colecciones y documentos base. TODA query filtra por userId de la
@@ -34,6 +34,7 @@ export interface UserSettingsDoc extends Document {
   userId: string;
   dailyTargets: DailyTargets;
   timezone: string;
+  profile?: UserProfile;
 }
 
 export interface XpEventDoc extends Document {
@@ -52,6 +53,14 @@ export interface UserStateDoc extends Document {
   currentStreakDays: number;
   lastLogDate: string | null; // YYYY-MM-DD local
   unlockedAchievements: string[];
+  createdAt: Date;
+  friendCode?: string; // código corto para el componente social
+}
+
+/** Relación de amistad dirigida (se crean dos documentos, uno por sentido). */
+export interface FriendDoc extends Document {
+  userId: string;
+  friendId: string;
   createdAt: Date;
 }
 
@@ -77,6 +86,9 @@ export const xpEvents = (): Collection<XpEventDoc> => db().collection("xp_events
 export const userState = (): Collection<UserStateDoc> => db().collection("user_state");
 export const dailyQuests = (): Collection<DailyQuestsDoc> =>
   db().collection("daily_quests");
+export const friends = (): Collection<FriendDoc> => db().collection("friends");
+// Colección de Auth.js (adapter de MongoDB): solo lectura de campos públicos.
+export const authUsers = (): Collection<Document> => db().collection("users");
 
 export async function getOrCreateSettings(userId: string): Promise<UserSettingsDoc> {
   const existing = await userSettings().findOne({ userId });
@@ -101,82 +113,60 @@ export async function getOrCreateUserState(userId: string): Promise<UserStateDoc
     lastLogDate: null,
     unlockedAchievements: [],
     createdAt: new Date(),
+    friendCode: generateFriendCode(),
   };
   await userState().insertOne(doc);
   return doc;
 }
 
-export async function getOrCreateDailyQuests(
-  userId: string,
-  day: string,
-): Promise<DailyQuestsDoc> {
-  const existing = await dailyQuests().findOne({ userId, date: day });
-  if (existing) return existing;
-  const doc: DailyQuestsDoc = {
-    userId,
-    date: day,
-    quests: questsForDay(userId, day).map((q) => ({
-      id: q.id,
-      description: q.description,
-      completed: false,
-    })),
-  };
-  await dailyQuests().insertOne(doc);
-  return doc;
+// Sin caracteres ambiguos (0/O, 1/I) para que sea fácil de leer y compartir.
+const FRIEND_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function generateFriendCode(): string {
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += FRIEND_CODE_CHARS[Math.floor(Math.random() * FRIEND_CODE_CHARS.length)];
+  }
+  return code;
 }
 
-export interface DayActivity extends DayMacros {
-  firstMealHour: number | null;
+/** Devuelve el código de amigo del usuario, generándolo si aún no existe
+ * (usuarios creados antes de esta feature no lo tienen). */
+export async function ensureFriendCode(userId: string): Promise<string> {
+  const state = await getOrCreateUserState(userId);
+  if (state.friendCode) return state.friendCode;
+
+  let code = generateFriendCode();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const clash = await userState().findOne({ friendCode: code });
+    if (!clash) break;
+    code = generateFriendCode();
+  }
+  await userState().updateOne({ userId }, { $set: { friendCode: code } });
+  return code;
 }
 
-/** Totales de macros y actividad de un día local del usuario. */
-export async function computeDayActivity(
-  userId: string,
-  day: string,
-  timezone: string,
-): Promise<DayActivity> {
-  const { start, end } = dayRangeUtc(day, timezone);
-  const range = { $gte: start, $lt: end };
-
-  const [meals, exerciseCount] = await Promise.all([
-    mealLogs().find({ userId, createdAt: range }).toArray(),
-    exerciseLogs().countDocuments({ userId, createdAt: range }),
-  ]);
-
-  const totals = meals.reduce(
-    (acc, m) => ({
-      kcal: acc.kcal + (m.kcal || 0),
-      protein_g: acc.protein_g + (m.protein_g || 0),
-      carbs_g: acc.carbs_g + (m.carbs_g || 0),
-      fat_g: acc.fat_g + (m.fat_g || 0),
-    }),
-    { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
-  );
-
-  const firstMealHour = meals.length
-    ? Math.min(...meals.map((m) => hourIn(m.createdAt, timezone)))
-    : null;
-
-  return {
-    ...totals,
-    kcal: Math.round(totals.kcal),
-    protein_g: Math.round(totals.protein_g),
-    carbs_g: Math.round(totals.carbs_g),
-    fat_g: Math.round(totals.fat_g),
-    meals: meals.length,
-    exercises: exerciseCount,
-    firstMealHour,
-  };
+export interface PublicUserInfo {
+  id: string;
+  name: string;
+  image: string | null;
 }
 
-/** ¿Está el día dentro de ±10% de los cuatro objetivos? */
-export function isWithinMacros(totals: DayMacros, targets: DailyTargets): boolean {
-  const within = (value: number, target: number) =>
-    target > 0 && Math.abs(value - target) <= target * 0.1;
-  return (
-    within(totals.kcal, targets.kcal) &&
-    within(totals.protein_g, targets.protein_g) &&
-    within(totals.carbs_g, targets.carbs_g) &&
-    within(totals.fat_g, targets.fat_g)
-  );
-}
+/** Info pública (nombre/avatar) desde la colección de usuarios de Auth.js. */
+export async function getPublicUsers(
+  userIds: string[],
+): Promise<Map<string, PublicUserInfo>> {
+  const map = new Map<string, PublicUserInfo>();
+  if (userIds.length === 0) return map;
+  const objectIds = userIds
+    .map((id) => {
+      try {
+        return new ObjectId(id);
+      } catch {
+        return null;
+      }
+    })
+    .filter((id): id is ObjectId => id !== null);
+  if (objectIds.length === 0) return map;
+
+  const docs = await authUse

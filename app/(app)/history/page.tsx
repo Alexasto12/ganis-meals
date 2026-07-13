@@ -1,11 +1,15 @@
 "use client";
 
-import useSWR from "swr";
-import { motion } from "motion/react";
-import { Dumbbell, Utensils } from "lucide-react";
+import { useState } from "react";
+import useSWR, { useSWRConfig } from "swr";
+import { AnimatePresence, motion } from "motion/react";
+import { Check, Dumbbell, Trash2, Utensils, X } from "lucide-react";
+import { toast } from "sonner";
 import type { LogEntryView } from "@/lib/types";
 import HandMark from "@/components/ui/hand-mark";
 import { EmptyTodayDoodle } from "@/components/illustrations/doodles";
+
+const LOGS_KEY = "/api/logs?limit=60";
 
 function localDayKey(offsetDays = 0): string {
   const d = new Date();
@@ -27,12 +31,78 @@ function dayLabel(key: string): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-function LogCard({ entry, index }: { entry: LogEntryView; index: number }) {
+const TABS = [
+  { id: "all", label: "Todo" },
+  { id: "meal", label: "Comidas" },
+  { id: "exercise", label: "Entrenos" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
+function TabBar({ value, onChange }: { value: TabId; onChange: (v: TabId) => void }) {
+  return (
+    <div className="flex gap-2">
+      {TABS.map((tab) => {
+        const active = value === tab.id;
+        return (
+          <motion.button
+            key={tab.id}
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            onClick={() => onChange(tab.id)}
+            className={`wobble-xs flex-1 border-2 border-ink py-2 text-xs font-semibold transition-colors ${
+              active ? "bg-berry text-white" : "bg-card text-ink-soft"
+            }`}
+          >
+            {tab.label}
+          </motion.button>
+        );
+      })}
+    </div>
+  );
+}
+
+function LogCard({
+  entry,
+  index,
+  onDeleted,
+}: {
+  entry: LogEntryView;
+  index: number;
+  onDeleted: (id: string) => void;
+}) {
   const isMeal = entry.kind === "meal";
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  async function confirmDelete() {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/logs/${entry.id}?kind=${entry.kind}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        toast.error(body?.error ?? "No se pudo eliminar. Inténtalo de nuevo.");
+        setDeleting(false);
+        setConfirming(false);
+        return;
+      }
+      toast.success("Registro eliminado");
+      onDeleted(entry.id);
+    } catch {
+      toast.error("Sin conexión. Inténtalo de nuevo.");
+      setDeleting(false);
+      setConfirming(false);
+    }
+  }
+
   return (
     <motion.li
+      layout
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.92 }}
       transition={{ delay: Math.min(index * 0.04, 0.4), duration: 0.25 }}
       className="card-doodle flex items-start gap-3 p-3.5"
     >
@@ -72,66 +142,7 @@ function LogCard({ entry, index }: { entry: LogEntryView; index: number }) {
             </>
           )}
         </div>
-      </div>
-      <span className="font-hand text-xs font-bold text-ink-soft">
-        {entry.time}
-      </span>
-    </motion.li>
-  );
-}
 
-export default function HistoryPage() {
-  const { data, isLoading } = useSWR<{ items: LogEntryView[] }>(
-    "/api/logs?limit=60",
-  );
-
-  const groups = new Map<string, LogEntryView[]>();
-  for (const item of data?.items ?? []) {
-    const list = groups.get(item.day) ?? [];
-    list.push(item);
-    groups.set(item.day, list);
-  }
-
-  return (
-    <div className="space-y-5 pt-6">
-      <h1 className="font-display text-2xl font-semibold text-ink">
-        <HandMark type="underline" color="#4e7dd9">
-          Historial
-        </HandMark>
-      </h1>
-
-      {isLoading && (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="card-doodle h-20 animate-pulse bg-card/60" />
-          ))}
-        </div>
-      )}
-
-      {!isLoading && (data?.items.length ?? 0) === 0 && (
-        <div className="card-doodle flex flex-col items-center p-8 text-center">
-          <EmptyTodayDoodle className="h-36 w-full" />
-          <p className="mt-2 font-hand text-base font-bold text-ink">
-            Tu cuaderno está en blanco
-          </p>
-          <p className="mt-1 text-sm text-ink-soft">
-            Cuando registres comidas y entrenos aparecerán aquí, día a día.
-          </p>
-        </div>
-      )}
-
-      {[...groups.entries()].map(([day, items]) => (
-        <section key={day}>
-          <h2 className="mb-2 font-hand text-sm font-bold text-ink-soft">
-            {dayLabel(day)}
-          </h2>
-          <ul className="space-y-3">
-            {items.map((entry, i) => (
-              <LogCard key={entry.id} entry={entry} index={i} />
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
-}
+        <AnimatePresence>
+          {confirming && (
+            <mot
