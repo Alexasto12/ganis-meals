@@ -13,7 +13,7 @@
   "dependencies": {
     "@auth/mongodb-adapter": "^3.11.2",
     "canvas-confetti": "^1.9.4",
-    "lucide-react": "^1.24.0",
+    "lucide-react": "^1.25.0",
     "mongodb": "^6.21.0",
     "motion": "^12.42.2",
     "next": "^15.5.20",
